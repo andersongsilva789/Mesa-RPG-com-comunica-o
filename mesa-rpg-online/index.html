@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesa RPG Online P2P — D&D 5e / 2024</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/vendor/peerjs.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <!-- ÁREA PRINCIPAL (ESQUERDA / CENTRO) -->
+    <main class="main-area">
+      <nav class="top-tabs">
+        <div class="brand">🐉 Mesa RPG P2P <span class="version-pill" title="v2.2: Watch Together YouTube + Transmissão de Tela + Modo Discord + RPG P2P">v2.2</span></div>
+        <button class="tab-btn active" data-tab="vtt">🗺️ Tabuleiro</button>
+        <button class="tab-btn" data-tab="sheet">📜 Ficha 2024</button>
+        <button class="tab-btn" data-tab="compendium">📚 Compêndio</button>
+        <button class="tab-btn" data-tab="gm">🛡️ Escudo do Mestre</button>
+        <div class="spacer"></div>
+        <button id="btn-trocar-modo-rpg" type="button" class="btn-sec btn-xs" title="Voltar à Tela Inicial para trocar entre Modo RPG e Modo Discord">⇄ Trocar Modo</button>
+        <button id="btn-ajuda-tutorial" class="btn-help" title="Abrir tutorial interativo">?</button>
+        <span id="role-badge" class="badge badge-gm">👑 Mestre (Host)</span>
+      </nav>
+
+      <!-- AVISO DISCRETO DE TURNO DO JOGADOR (VISÍVEL EM QUALQUER ABA) -->
+      <div id="turn-alert-banner" class="turn-alert-banner hidden" role="status" aria-live="polite">
+        <span id="turn-alert-text" class="turn-alert-text">⚔️ É o seu turno!</span>
+        <div class="row" style="gap:6px;">
+          <button id="btn-turn-alert-focus" class="btn-amber btn-xs" title="Centralizar câmera no seu token">🗺️ Focar Token</button>
+          <button id="btn-turn-alert-mute" class="btn-sec btn-xs" title="Ativar ou silenciar alerta sonoro de turno">🔔 Som: Ativo</button>
+          <button id="btn-turn-alert-close" class="btn-sec btn-xs" title="Fechar aviso">✖</button>
+        </div>
+      </div>
+
+      <!-- ABA 1: TABULEIRO VTT -->
+      <section id="tab-vtt" class="tab-panel active">
+        <div class="toolbar">
+          <button id="btn-mapa" class="btn-sec">🗺️ Mapas</button>
+          <input id="input-mapa" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <button id="btn-handout" class="btn-sec">🖼️ Handout</button>
+          <input id="input-handout" type="file" accept="image/*" hidden />
+          <button id="btn-add-token" class="btn-green">➕ Token</button>
+
+          <div class="sep"></div>
+
+          <button id="btn-modo-mover" class="btn-amber">✋ Mover</button>
+          <button id="btn-modo-regua" class="btn-sec">📏 Régua</button>
+          <button id="btn-modo-area" class="btn-sec" title="Medidores de Área de Magia (Cone, Esfera, Cubo e Linha)">📐 Áreas</button>
+          <button id="btn-clear-areas-bar" class="btn-sec hidden" title="Limpar todas as áreas de magia do mapa">🧹</button>
+          <button id="btn-modo-fog" class="btn-sec">🔦 Revelar Névoa</button>
+
+          <div class="sep"></div>
+
+          <label class="chk"><input id="chk-grid" type="checkbox" checked /> Grid</label>
+          <label class="chk"><input id="chk-snap" type="checkbox" checked /> Grudar</label>
+          <label id="chk-fog-wrap" class="chk"><input id="chk-fog" type="checkbox" /> Névoa</label>
+          <button id="btn-fog-reset" class="btn-sec" title="Cobrir todo o mapa com névoa">🌑</button>
+
+          <div class="sep"></div>
+
+          <button id="btn-modo-batalha" class="btn-sec" title="Ativar ou desativar aprovação de ações dos jogadores">⚔️ Modo Batalha</button>
+          <button id="btn-pedir-acao" class="btn-amber hidden" title="Solicitar uma ação, ataque ou magia ao Mestre">⚔️ Pedir Ação</button>
+
+          <div class="sep"></div>
+
+          <button id="btn-zoom-out" class="btn-sec">➖</button>
+          <button id="btn-zoom-reset" class="btn-sec">100%</button>
+          <button id="btn-zoom-in" class="btn-sec">➕</button>
+
+          <div class="sep"></div>
+
+          <button id="btn-toggle-dice3d" class="btn-amber" title="Ativar ou desativar Dados 3D sobre o tabuleiro">🎲 3D: ON</button>
+          <button id="btn-mute-dice3d" class="btn-sec" title="Silenciar som dos dados">🔊</button>
+        </div>
+
+        <!-- FAIXA COMPACTA DE ORDEM DE INICIATIVA (RECOLHÍVEL) -->
+        <div id="vtt-initiative-bar" class="vtt-initiative-bar hidden" role="region" aria-label="Ordem de Iniciativa">
+          <div class="ini-bar-header">
+            <div class="row" style="gap:8px;min-width:0;">
+              <strong class="ini-bar-title">⚔️ Iniciativa</strong>
+              <span id="ini-round-badge" class="ini-round-pill">Rodada 1</span>
+              <span id="ini-active-summary" class="ini-active-summary">Aguardando combatentes na ordem</span>
+            </div>
+            <div class="row" style="gap:5px;flex-wrap:nowrap;">
+              <div id="ini-gm-controls" class="row" style="gap:5px;flex-wrap:nowrap;">
+                <button id="ini-btn-prev" class="btn-sec btn-xs" title="Voltar para o turno anterior">⏮ Anterior</button>
+                <button id="ini-btn-next" class="btn-amber btn-xs" title="Avançar para o próximo turno">▶ Próximo Turno</button>
+                <button id="ini-btn-clear" class="btn-red btn-xs" title="Limpar ordem de iniciativa">🗑️ Zerar</button>
+              </div>
+              <button id="ini-btn-mute" class="btn-sec btn-xs" title="Silenciar alerta sonoro de turno">🔔</button>
+              <button id="ini-btn-collapse" class="btn-sec btn-xs" title="Recolher barra de iniciativa">▲ Recolher</button>
+            </div>
+          </div>
+          <div id="ini-cards-track" class="ini-cards-track"></div>
+        </div>
+
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="tabuleiro"></canvas>
+          <div id="dice-3d-layer" class="dice-3d-layer" aria-hidden="true"></div>
+          <div class="dica-canvas">Arraste fundo: mover câmera • Scroll: zoom • Alt+Clique ou segure: ping • Clique no token: editar HP</div>
+
+          <!-- MENU COMPACTO DE MEDIDORES DE ÁREA DE MAGIA -->
+          <div id="vtt-area-menu" class="vtt-area-menu hidden" role="menu" aria-label="Medidores de Área de Magia">
+            <div class="area-menu-header">
+              <strong>📐 Áreas de Magia</strong>
+              <span class="muted" style="font-size:0.72rem;">1 quad = 1,5m</span>
+            </div>
+            <div class="area-color-row" role="group" aria-label="Cor da área">
+              <span class="muted" style="font-size:0.74rem;">Cor:</span>
+              <button type="button" class="area-color-btn ativo" data-area-cor="#f97316" style="--swatch:#f97316;" title="Fogo (Laranja)">🔥 Fogo</button>
+              <button type="button" class="area-color-btn" data-area-cor="#38bdf8" style="--swatch:#38bdf8;" title="Gelo (Azul)">❄️ Gelo</button>
+              <button type="button" class="area-color-btn" data-area-cor="#22c55e" style="--swatch:#22c55e;" title="Ácido (Verde)">🧪 Ácido</button>
+              <button type="button" class="area-color-btn" data-area-cor="#a855f7" style="--swatch:#a855f7;" title="Arcano (Roxo)">✨ Arcano</button>
+            </div>
+            <div class="area-preset-grid">
+              <button type="button" class="btn-sec btn-xs" data-area-preset="cone_4_5" title="Cone de 4,5m (ex.: Mãos Flamejantes)">🔺 Cone 4,5m</button>
+              <button type="button" class="btn-sec btn-xs" data-area-preset="cone_9" title="Cone de 9m (ex.: Sopro / Cone de Frio)">🔺 Cone 9m</button>
+              <button type="button" class="btn-sec btn-xs" data-area-preset="esfera_3" title="Esfera/Círculo raio 3m">🟠 Esfera 3m</button>
+              <button type="button" class="btn-sec btn-xs" data-area-preset="esfera_6" title="Esfera/Círculo raio 6m (ex.: Bola de Fogo)">🟠 Esfera 6m</button>
+              <button type="button" class="btn-sec btn-xs" data-area-preset="cubo_3" title="Cubo de 3m (ex.: Onda Trovejante)">🟦 Cubo 3m</button>
+              <button type="button" class="btn-sec btn-xs" data-area-preset="cubo_4_5" title="Cubo de 4,5m (ex.: Teia)">🟦 Cubo 4,5m</button>
+              <button type="button" class="btn-sec btn-xs area-preset-wide" data-area-preset="linha_18" title="Linha de 18m × 1,5m (ex.: Relâmpago)">⚡ Linha 18m × 1,5m</button>
+            </div>
+            <div class="area-menu-footer">
+              <button type="button" id="btn-clear-areas" class="btn-red btn-xs" disabled>🧹 Limpar Áreas</button>
+            </div>
+          </div>
+
+          <div id="area-placement-banner" class="area-placement-banner hidden" role="status">
+            <span id="area-placement-text"></span>
+            <button type="button" id="btn-cancel-area" class="btn-sec btn-xs" title="Cancelar posicionamento (Esc)">✖ Cancelar</button>
+          </div>
+
+          <div id="battle-mode-banner" class="battle-banner hidden">⚔️ MODO BATALHA ATIVO — Ações de jogadores exigem aprovação do Mestre</div>
+
+          <div id="player-pending-bar" class="player-pending-bar hidden">
+            <span id="player-pending-text">⏳ Aguardando aprovação do Mestre...</span>
+            <button id="btn-cancel-action" class="btn-red btn-xs">✖ Cancelar pedido</button>
+          </div>
+
+          <div id="player-decision-toast" class="player-toast hidden"></div>
+
+          <div id="painel-token" class="floating-panel">
+            <label>Nome <input id="edit-nome" type="text" /></label>
+            <label>HP <input id="edit-hp" type="number" /> / <input id="edit-hp-max" type="number" /></label>
+            <label>Cor <input id="edit-cor" type="color" /></label>
+            <span id="token-gm-fields" class="row" style="gap:8px;">
+              <label>Tipo
+                <select id="edit-token-tipo">
+                  <option value="player">Jogador</option>
+                  <option value="npc">NPC</option>
+                  <option value="monster">Monstro</option>
+                </select>
+              </label>
+              <label>Dono
+                <select id="edit-token-dono">
+                  <option value="">Só Mestre</option>
+                </select>
+              </label>
+            </span>
+            <button id="btn-token-acao" class="btn-amber hidden" title="Solicitar ação, magia ou ataque com este personagem">⚔️ Ação</button>
+            <button id="btn-token-condicoes" class="btn-sec" title="Gerenciar condições visuais (Envenenado, Caído, Concentrando...)">✨ Condições</button>
+            <button id="btn-token-img" class="btn-sec" title="Imagem do personagem (PNG, JPG ou WebP)">🖼️ Imagem</button>
+            <input id="input-token-img" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <button id="btn-token-dicebear" class="btn-sec" title="Gerar retrato automático (DiceBear)">🎲 Retrato</button>
+            <button id="btn-token-img-clear" class="btn-sec" title="Remover imagem e voltar para bolinha colorida" disabled>↩️</button>
+            <button id="btn-del-token" class="btn-red" title="Excluir token">🗑️</button>
+          </div>
+
+          <!-- MENU RÁPIDO DE CONDIÇÕES VISUAIS DO TOKEN (FASE 6) -->
+          <div id="token-conditions-popover" class="token-conditions-popover hidden" role="dialog" aria-label="Condições do token">
+            <div class="row between cond-popover-header">
+              <strong id="cond-popover-title">✨ Condições</strong>
+              <div class="row" style="gap:5px;">
+                <button id="cond-popover-clear" type="button" class="btn-red btn-xs hidden" title="Remover todas as condições">🧹 Limpar</button>
+                <button id="cond-popover-close" type="button" class="btn-sec btn-xs" title="Fechar">✖</button>
+              </div>
+            </div>
+            <div id="cond-popover-grid" class="cond-popover-grid"></div>
+            <div id="cond-popover-hint" class="cond-popover-hint">Passe o mouse em uma condição para ler o resumo da regra.</div>
+          </div>
+
+          <!-- MINIPOPUP RÁPIDO PARA ESCOLHER ALVO / ARMA / MAGIA (FASE 5) -->
+          <div id="combat-action-popup" class="combat-action-popup hidden" role="dialog" aria-label="Configurar ação de combate">
+            <div class="row between combat-popup-header">
+              <strong id="cb-popup-title">⚔️ Ação de Combate</strong>
+              <button id="cb-close" type="button" class="btn-sec btn-xs" title="Fechar">✖</button>
+            </div>
+            <div id="cb-popup-hint" class="meta-line"></div>
+            <div class="combat-popup-form">
+              <label>Alvo no Mapa
+                <select id="cb-target"></select>
+              </label>
+              <label id="cb-item-wrap">
+                <span id="cb-item-label">Arma / Magia</span>
+                <select id="cb-item-select"></select>
+              </label>
+              <div class="row" style="gap:8px;">
+                <label class="flex1">Economia do Turno
+                  <select id="cb-slot">
+                    <option value="action">⚡ Ação</option>
+                    <option value="bonus">✨ Ação Bônus</option>
+                    <option value="reaction">↩️ Reação</option>
+                  </select>
+                </label>
+                <label class="flex1">Rolagem (opcional)
+                  <input id="cb-formula" type="text" placeholder="Ex.: 1d20+5" />
+                </label>
+              </div>
+              <label>Nota curta (opcional)
+                <input id="cb-note" type="text" placeholder="Detalhe rápido da ação..." />
+              </label>
+              <div class="row between" style="margin-top:4px;">
+                <span class="meta-line">No Modo Batalha, o Mestre aprova antes de aplicar.</span>
+                <button id="cb-confirm" type="button" class="btn-amber">📨 Enviar ao Mestre</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BARRA COMPACTA DE AÇÕES DE COMBATE PARA INICIANTES (BASE DO VTT) -->
+        <div id="vtt-combat-bar" class="vtt-combat-bar hidden" role="region" aria-label="Barra de Ações de Combate">
+          <div class="combat-bar-header">
+            <div class="row" style="gap:8px;min-width:0;">
+              <strong class="combat-bar-title">⚔️ Ações de Combate</strong>
+              <span id="combat-bar-actor" class="combat-bar-actor">🎭 Personagem</span>
+            </div>
+            <div class="row" style="gap:5px;flex-wrap:wrap;">
+              <div class="combat-economy" role="group" aria-label="Economia do turno">
+                <button id="eco-action" type="button" class="eco-pill" aria-pressed="false"><span class="eco-dot"></span>Ação</button>
+                <button id="eco-bonus" type="button" class="eco-pill" aria-pressed="false"><span class="eco-dot"></span>Ação Bônus</button>
+                <button id="eco-reaction" type="button" class="eco-pill" aria-pressed="false"><span class="eco-dot"></span>Reação</button>
+                <button id="eco-movement" type="button" class="eco-pill" aria-pressed="false"><span class="eco-dot"></span>Movimento</button>
+              </div>
+              <button id="btn-combat-bar-toggle" type="button" class="btn-sec btn-xs" title="Minimizar Barra de Ações de Combate">▼ Minimizar</button>
+            </div>
+          </div>
+          <div id="combat-bar-body" class="combat-bar-body">
+            <div id="combat-bar-actions" class="combat-bar-actions"></div>
+            <div id="combat-bar-hint" class="combat-bar-hint">Passe o mouse ou clique em uma ação para ver o que ela faz.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: FICHA OFICIAL D&D 2024 -->
+      <section id="tab-sheet" class="tab-panel scrollable">
+        <div id="sheet-root" class="container"></div>
+      </section>
+
+      <!-- ABA 3: COMPÊNDIO (MAGIAS EM CARTÃO, RAÇAS E CLASSES) -->
+      <section id="tab-compendium" class="tab-panel scrollable">
+        <div id="compendium-root" class="container"></div>
+      </section>
+
+      <!-- ABA 4: ESCUDO DO MESTRE (INICIATIVA, GERADORES E CADERNO) -->
+      <section id="tab-gm" class="tab-panel scrollable">
+        <div id="gm-root" class="container"></div>
+      </section>
+
+      <!-- OVERLAY DE RESULTADO E FALLBACK 2D DOS DADOS 3D (POINTER-EVENTS: NONE) -->
+      <div id="dice-overlay-hud" class="dice-overlay-hud" aria-live="polite">
+        <div id="dice-2d-fallback" class="dice-2d-fallback hidden" aria-hidden="true"></div>
+        <div id="dice-3d-result" class="dice-3d-result hidden"></div>
+      </div>
+    </main>
+
+    <!-- BARRA LATERAL FIXA (ESTILO DISCORD: SALA + VOZ + CHAT + DADOS) -->
+    <aside class="sidebar">
+      <div id="side-sala" class="side-block">
+        <div class="row">
+          <input id="nome" class="flex1" type="text" value="Aventureiro" placeholder="Seu nome na mesa" />
+          <button id="btn-copiar-link" disabled title="Copiar link de convite ou ID">🔗 Convite</button>
+        </div>
+        <div class="meta-line">ID da Sala: <span id="meu-id" class="id-code">Conectando...</span></div>
+        <div class="row">
+          <input id="id-destino" class="flex1" type="text" placeholder="Cole o ID do Mestre..." />
+          <button id="btn-conectar" class="btn-green">Entrar</button>
+          <button id="btn-sair-sala" class="btn-red hidden" title="Sair da sala e voltar ao modo Mestre">🚪 Sair</button>
+        </div>
+        <div id="status-conexao" class="meta-line">Aguardando jogadores...</div>
+        <div id="reconnect-banner" class="reconnect-banner hidden" role="status" aria-live="polite">
+          <span id="reconnect-text">⚠️ Conexão oscilou — reconectando...</span>
+          <button id="btn-reconectar-agora" type="button" class="btn-amber btn-xs">🔄 Reconectar agora</button>
+        </div>
+        <label id="chk-aprovar-entrada-wrap" class="chk" title="Quando ativado, o Mestre aprova cada jogador antes dele entrar na sala">
+          <input id="chk-aprovar-entrada" type="checkbox" /> Aprovar entrada de jogadores
+        </label>
+        <div id="gm-join-requests" class="join-requests hidden"></div>
+      </div>
+
+      <div id="side-voz" class="side-block">
+        <div class="row between">
+          <strong>🔊 Canal de Voz P2P</strong>
+          <div class="row" style="gap:4px;">
+            <button id="btn-voz" class="btn-green">🎙️ Entrar</button>
+            <button id="btn-mutar" class="btn-sec" disabled title="Mutar / Desmutar microfone">🔇</button>
+            <button id="btn-rpg-screenshare" type="button" class="btn-sec btn-xs" title="Transmitir Tela para a mesa">🖥️ Tela</button>
+            <button id="btn-rpg-watch-yt" type="button" class="btn-sec btn-xs" title="Abrir YouTube Watch Together sincronizado">▶️ YT</button>
+            <button id="btn-voz-config" class="btn-sec" title="Configurações de Áudio (Microfone, Saída e Push-to-Talk)">⚙️</button>
+          </div>
+        </div>
+        <button id="btn-rpg-screen-rejoin" type="button" class="btn-red btn-xs hidden" style="width:100%;">🔴 Assistir transmissão AO VIVO</button>
+        <div id="voice-ptt-status" class="voice-ptt-status hidden" role="status" aria-live="polite">
+          <span id="voice-ptt-status-text">🎙️ Push-to-Talk • Segure [V] para falar</span>
+        </div>
+        <div id="lista-participantes" class="voice-list"></div>
+      </div>
+
+      <div class="side-block audio-block" id="audio-panel">
+        <div class="row between">
+          <div class="row" style="gap:6px;">
+            <strong>🎵 Trilha Sonora</strong>
+            <span id="audio-badge" class="audio-status-pill">Parada</span>
+          </div>
+          <button id="btn-audio-toggle-gm" class="btn-sec btn-xs" title="Escolher YouTube ou áudio local">⚙️ Fonte</button>
+        </div>
+
+        <div id="audio-track-title" class="audio-track-title">Nenhuma trilha carregada</div>
+        <button id="btn-audio-unlock" class="btn-amber btn-xs hidden" style="width:100%;">🔊 Clique para ativar áudio da trilha</button>
+
+        <div class="row" style="flex-wrap:nowrap;">
+          <input id="audio-seek" class="audio-range flex1" type="range" min="0" max="100" value="0" step="1" disabled />
+          <span id="audio-time" class="audio-time">00:00 / 00:00</span>
+        </div>
+
+        <div class="row between" style="flex-wrap:nowrap;">
+          <div id="audio-gm-controls" class="row" style="gap:4px;flex-wrap:nowrap;">
+            <button id="btn-audio-play" class="btn-green btn-xs" disabled title="Tocar / Pausar">▶️</button>
+            <button id="btn-audio-stop" class="btn-red btn-xs" disabled title="Parar trilha">⏹️</button>
+            <button id="btn-audio-loop" class="btn-amber btn-xs" title="Repetição contínua (Loop)">🔁</button>
+            <button id="btn-audio-resync" class="btn-sec btn-xs" disabled title="Ressincronizar tempo com todos">🔄</button>
+          </div>
+          <div class="row audio-vol-wrap" style="gap:5px;flex-wrap:nowrap;">
+            <button id="btn-audio-mute" class="btn-sec btn-xs" title="Silenciar trilha só para você">🔈</button>
+            <input id="audio-volume" class="audio-range audio-vol-slider" type="range" min="0" max="100" value="45" title="Seu volume individual da trilha (separado da voz)" />
+            <span id="audio-vol-label" class="audio-time">45%</span>
+          </div>
+        </div>
+
+        <div id="audio-transfer-status" class="meta-line hidden"></div>
+
+        <div id="audio-gm-drawer" class="audio-drawer hidden">
+          <div class="row" style="gap:4px;">
+            <button id="btn-src-yt" class="btn-amber btn-xs flex1">▶️ YouTube</button>
+            <button id="btn-src-local" class="btn-sec btn-xs flex1">📂 Áudio Local</button>
+          </div>
+
+          <div id="audio-src-yt" class="audio-src-pane">
+            <input id="input-yt-url" type="text" placeholder="URL ou ID do YouTube..." />
+            <div class="row" style="gap:4px;">
+              <input id="input-yt-title" class="flex1" type="text" placeholder="Nome da cena (opcional)" />
+              <button id="btn-yt-load" class="btn-green btn-xs">Carregar</button>
+              <button id="btn-yt-save" class="btn-sec btn-xs" title="Salvar na playlist local">⭐</button>
+            </div>
+            <div id="audio-playlist" class="audio-playlist"></div>
+          </div>
+
+          <div id="audio-src-local" class="audio-src-pane hidden">
+            <button id="btn-local-audio" class="btn-sec btn-xs" style="width:100%;">📂 Escolher MP3 / OGG / WAV (até 8 MB)</button>
+            <input id="input-local-audio" type="file" accept="audio/*" hidden />
+            <div class="meta-line">Enviado via P2P em chunks de 16KB em faixa separada da voz.</div>
+          </div>
+        </div>
+
+        <audio id="audio-local-el" preload="auto"></audio>
+        <div id="yt-player-wrap" class="yt-hidden-wrap" aria-hidden="true"><div id="yt-player-host"></div></div>
+      </div>
+
+      <div id="side-chat" class="chat-block">
+        <div id="chat" class="chat-feed"></div>
+        <div class="row">
+          <input id="texto-msg" class="flex1" type="text" placeholder="Chat, /r 2d20+5 ou /gm 1d20" />
+          <button id="btn-enviar">Enviar</button>
+        </div>
+        <div class="row dice-bar">
+          <button class="btn-amber" data-roll="1d20">d20</button>
+          <button class="btn-amber" data-roll="1d12">d12</button>
+          <button class="btn-amber" data-roll="1d10">d10</button>
+          <button class="btn-amber" data-roll="1d8">d8</button>
+          <button class="btn-amber" data-roll="1d6">d6</button>
+          <button class="btn-amber" data-roll="1d4">d4</button>
+          <button class="btn-amber" data-roll="1d100">d100</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODAL DE HANDOUT SINCRONIZADO -->
+  <div id="handout-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="row between" style="margin-bottom: 10px;">
+        <strong id="handout-title">Handout da Mesa</strong>
+        <button id="btn-fechar-handout" class="btn-red">✖ Fechar</button>
+      </div>
+      <img id="handout-img" alt="Handout" />
+    </div>
+  </div>
+
+  <!-- MODAL DA GALERIA DE MAPAS E TERRENOS -->
+  <div id="maps-modal" class="modal hidden">
+    <div class="modal-content maps-modal-content">
+      <div class="row between" style="margin-bottom: 12px;">
+        <strong>🗺️ Galeria de Mapas &amp; Terrenos</strong>
+        <div class="row">
+          <button id="btn-importar-mapa" class="btn-green">➕ Importar Mapa</button>
+          <button id="btn-limpar-mapa" class="btn-sec" title="Voltar ao grid escuro padrão">🧹 Sem Mapa</button>
+          <button id="btn-fechar-mapas" class="btn-red">✖ Fechar</button>
+        </div>
+      </div>
+
+      <div class="maps-modal-body">
+        <div class="maps-section-header">
+          <strong>⚔️ Terrenos Pré-Prontos (Dark Fantasy • 100% Offline &amp; Sync Instantâneo)</strong>
+        </div>
+        <div id="preset-maps-grid" class="maps-grid"></div>
+
+        <div class="maps-section-header" style="margin-top: 16px;">
+          <strong>📁 Meus Mapas (Salvos localmente em IndexedDB)</strong>
+        </div>
+        <div id="my-maps-grid" class="maps-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL DE FILA DE APROVAÇÃO DO MESTRE (MODO BATALHA) -->
+  <div id="gm-approval-panel" class="gm-approval-panel hidden" role="region" aria-label="Fila de aprovação do Modo Batalha">
+    <div class="row between gm-approval-header">
+      <strong>⚔️ Aprovação de Ações</strong>
+      <span id="gm-approval-count" class="pill" style="background:var(--amber);">0</span>
+    </div>
+    <div id="gm-approval-list" class="gm-approval-list"></div>
+  </div>
+
+  <!-- MODAL DE SOLICITAR AÇÃO DO JOGADOR (MODO BATALHA) -->
+  <div id="action-request-modal" class="modal hidden">
+    <div class="modal-content action-modal-content">
+      <div class="row between" style="margin-bottom: 10px;">
+        <strong>⚔️ Solicitar Ação no Modo Batalha</strong>
+        <button id="btn-act-fechar" class="btn-sec btn-xs">✖</button>
+      </div>
+      <div class="action-form">
+        <label>Tipo de Ação
+          <select id="act-tipo">
+            <option value="Ataque">⚔️ Ataque</option>
+            <option value="Magia">✨ Magia</option>
+            <option value="Habilidade">🔥 Habilidade / Ação</option>
+            <option value="Defesa">🛡️ Esquivar / Desengajar / Ajudar</option>
+          </select>
+        </label>
+        <label>Alvo
+          <select id="act-alvo"></select>
+        </label>
+        <label>Descrição da Ação
+          <input id="act-desc" type="text" placeholder="Ex.: Golpe de Espada Longa no Goblin" />
+        </label>
+        <label>Rolagem (opcional)
+          <input id="act-formula" type="text" placeholder="Ex.: 1d20+5 (executada se o Mestre aprovar)" />
+        </label>
+        <div class="row between" style="margin-top:6px;">
+          <span class="meta-line">O Mestre receberá sua solicitação para aprovar.</span>
+          <button id="btn-act-enviar" class="btn-amber">📨 Enviar ao Mestre</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSISTENTE DE CRIAÇÃO DE PERSONAGEM (ETAPA 1) -->
+  <div id="wizard-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+    <div class="modal-content wizard-modal-content">
+      <div class="row between wizard-header">
+        <div>
+          <strong id="wiz-title">🧭 Vamos montar sua ficha?</strong>
+          <div id="wiz-subtitle" class="meta-line">Etapa 1 • Escolha de Raça/Espécie e Classe</div>
+        </div>
+        <button id="wiz-close" class="btn-sec btn-xs" title="Cancelar e manter a ficha atual">✖ Cancelar</button>
+      </div>
+      <div id="wiz-body" class="wizard-body"></div>
+    </div>
+  </div>
+
+  <!-- ASSISTENTE DE LEVEL UP (FASE 3) -->
+  <div id="levelup-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lu-title">
+    <div class="modal-content wizard-modal-content">
+      <div class="row between wizard-header">
+        <div>
+          <strong id="lu-title">⬆️ Subir de Nível</strong>
+          <div id="lu-subtitle" class="meta-line">Evolução guiada D&amp;D 5e / 2024</div>
+        </div>
+        <button id="lu-close" class="btn-sec btn-xs" title="Fechar sem aplicar">✖ Fechar</button>
+      </div>
+      <div id="lu-body" class="wizard-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIGURAÇÕES DE ÁUDIO (ESTILO DISCORD: ENTRADA, SAÍDA E PUSH-TO-TALK) -->
+  <div id="voice-settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="vs-title">
+    <div class="modal-content action-modal-content" style="width:min(500px,94vw);gap:12px;">
+      <div class="row between wizard-header">
+        <strong id="vs-title">⚙️ Configurações de Áudio (Voz P2P)</strong>
+        <button id="vs-close" type="button" class="btn-sec btn-xs" title="Fechar">✖</button>
+      </div>
+
+      <div class="vs-section">
+        <div class="row between">
+          <strong class="vs-section-title">🎧 Dispositivos de Áudio</strong>
+          <button id="vs-refresh-devices" type="button" class="btn-sec btn-xs" title="Atualizar lista de microfones e fones">🔄 Atualizar</button>
+        </div>
+        <label class="vs-field">
+          <span>🎙️ Dispositivo de Entrada (Microfone)</span>
+          <select id="vs-input-device">
+            <option value="">Padrão do sistema</option>
+          </select>
+        </label>
+        <label class="vs-field">
+          <span>🔊 Dispositivo de Saída (Fone / Alto-falante)</span>
+          <select id="vs-output-device">
+            <option value="">Padrão do sistema</option>
+          </select>
+        </label>
+        <div id="vs-device-hint" class="meta-line hidden"></div>
+      </div>
+
+      <div class="vs-section">
+        <strong class="vs-section-title">🎙️ Modo de Entrada de Voz</strong>
+        <div class="row" style="gap:8px;">
+          <button id="vs-mode-open" type="button" class="btn-green flex1">🟢 Voz Aberta</button>
+          <button id="vs-mode-ptt" type="button" class="btn-sec flex1">🎙️ Push-to-Talk</button>
+        </div>
+
+        <div id="vs-ptt-box" class="vs-ptt-box hidden">
+          <div class="row between">
+            <span class="meta-line">Atalho atual: <strong id="vs-ptt-badge" class="vs-key-badge">V</strong></span>
+            <button id="vs-ptt-bind-btn" type="button" class="btn-sec">🎯 Definir tecla/botão</button>
+          </div>
+          <div id="vs-ptt-hint" class="meta-line">Segure [V] para falar (aceita teclado ou Mouse 3 / 4 / 5).</div>
+        </div>
+      </div>
+
+      <div class="row between wizard-footer">
+        <span class="meta-line">Alterações salvas automaticamente.</span>
+        <button id="vs-done" type="button" class="btn-green">✅ Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO DE IMPORTAÇÃO DE BACKUP (FASE 7) -->
+  <div id="backup-confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bk-modal-title">
+    <div class="modal-content action-modal-content" style="width:min(520px,94vw);gap:12px;">
+      <div class="row between wizard-header">
+        <strong id="bk-modal-title">📂 Confirmar Importação</strong>
+        <button id="bk-modal-close" type="button" class="btn-sec btn-xs" title="Cancelar importação">✖</button>
+      </div>
+      <div id="bk-modal-summary" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div class="row between wizard-footer">
+        <button id="bk-modal-cancel" type="button" class="btn-sec">❌ Cancelar</button>
+        <button id="bk-modal-confirm" type="button" class="btn-amber">✅ Substituir e Restaurar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL INTERATIVO DE PRIMEIRA EXECUÇÃO (ONBOARDING) -->
+  <div id="tutorial-overlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tut-titulo">
+    <div id="tutorial-backdrop" class="tutorial-backdrop"></div>
+    <div id="tutorial-spotlight" class="tutorial-spotlight hidden"></div>
+    <div id="tutorial-card" class="tutorial-card">
+      <div class="row between">
+        <span id="tut-progresso" class="tut-badge">Etapa 1 de 5</span>
+        <button id="tut-pular" class="btn-sec btn-xs">Pular tutorial</button>
+      </div>
+      <h3 id="tut-titulo" class="tut-titulo"></h3>
+      <div id="tut-corpo" class="tut-corpo"></div>
+      <div id="tut-dots" class="tut-dots" aria-hidden="true"></div>
+      <div class="row between tut-footer">
+        <button id="tut-anterior" class="btn-sec">← Anterior</button>
+        <button id="tut-proximo" class="btn-green">Próximo →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYOUT MODO DISCORD (GRUPOS, CANAIS DE TEXTO E VOZ + PALCO) -->
+  <div id="discord-shell" class="discord-shell hidden" role="application" aria-label="Modo Discord — Grupos, Voz e Chat">
+    <!-- Coluna 1: Rail de Grupos -->
+    <nav class="dc-rail" aria-label="Meus Grupos">
+      <div id="dc-groups-rail-list" class="dc-rail-list"></div>
+      <button id="dc-btn-add-group" type="button" class="dc-group-pill dc-group-add" title="Criar ou Entrar em um Grupo">＋</button>
+    </nav>
+
+    <!-- Coluna 2: Sidebar de Canais + Trilha + Rodapé de Perfil -->
+    <aside class="dc-sidebar">
+      <div class="dc-group-header">
+        <div style="min-width:0;">
+          <div id="dc-group-name" class="dc-group-title">🐉 Meu Grupo</div>
+          <div class="dc-group-code-row">
+            <span class="meta-line">Código: <strong id="dc-group-code" class="id-code">RPG-0000</strong></span>
+          </div>
+        </div>
+        <button id="dc-btn-copy-invite" type="button" class="btn-sec btn-xs" title="Copiar código/link de convite do grupo">🔗 Convite</button>
+      </div>
+
+      <div class="dc-channels-scroll">
+        <div class="dc-cat-header">
+          <span>CANAIS DE TEXTO</span>
+          <button id="dc-btn-add-text" type="button" class="dc-cat-add" title="Criar canal de texto (apenas Dono)">＋</button>
+        </div>
+        <div id="dc-text-channels" class="dc-channel-list"></div>
+
+        <div class="dc-cat-header" style="margin-top:12px;">
+          <span>CANAIS DE VOZ</span>
+          <button id="dc-btn-add-voice" type="button" class="dc-cat-add" title="Criar canal de voz (apenas Dono)">＋</button>
+        </div>
+        <div id="dc-voice-channels" class="dc-channel-list"></div>
+
+        <div id="discord-audio-slot" class="dc-audio-slot"></div>
+      </div>
+
+      <div id="discord-profile-footer" class="dc-profile-footer">
+        <div id="dc-footer-avatar" class="avatar dc-footer-avatar">A</div>
+        <div class="dc-footer-info">
+          <div id="dc-footer-name" class="dc-footer-name">Aventureiro</div>
+          <div class="dc-footer-sub">
+            <span id="dc-footer-user">@aventureiro</span> • <span id="dc-footer-ptt">Voz Aberta</span>
+          </div>
+        </div>
+        <div class="dc-footer-actions">
+          <button id="dc-btn-screenshare" type="button" class="btn-sec btn-xs" title="Transmitir Tela">🖥️</button>
+          <button id="dc-btn-edit-profile" type="button" class="btn-sec btn-xs" title="Editar / Trocar Perfil Local">✏️</button>
+          <button id="dc-btn-mute" type="button" class="btn-sec btn-xs" disabled title="Mutar microfone">🔇</button>
+          <button id="dc-btn-audio-cfg" type="button" class="btn-sec btn-xs" title="Configurações de Áudio (Microfone, Saída e Push-to-Talk)">⚙️</button>
+          <button id="dc-btn-leave-voice" type="button" class="btn-red btn-xs" disabled title="Desconectar do canal de voz">📞</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Área Central Ampla: Palco (Transmissão de Tela + YouTube Parte C) + Grade de Participantes da Voz -->
+    <section class="dc-stage">
+      <div class="dc-stage-topbar">
+        <strong id="dc-stage-channel-label">🔇 Clique em um Canal de Voz na barra esquerda para entrar</strong>
+        <div class="row" style="gap:6px;">
+          <div id="dc-stage-tabs" class="dc-stage-tabs hidden" role="tablist" aria-label="Alternar palco">
+            <button id="dc-tab-stage-screen" type="button" class="btn-amber btn-xs" role="tab">🖥️ Tela</button>
+            <button id="dc-tab-stage-youtube" type="button" class="btn-sec btn-xs" role="tab">▶️ YouTube</button>
+          </div>
+          <button id="dc-stage-btn-youtube" type="button" class="btn-sec btn-xs" title="Abrir YouTube sincronizado (Watch Together)">▶️ YouTube</button>
+          <button id="dc-stage-btn-screenshare" type="button" class="btn-amber btn-xs" title="Transmitir monitor ou janela neste canal de voz">🖥️ Transmitir Tela</button>
+          <button id="btn-trocar-modo-discord" type="button" class="btn-sec btn-xs" title="Voltar à Tela Inicial para trocar de modo">⇄ Trocar Modo</button>
+        </div>
+      </div>
+
+      <div class="dc-stage-hero" id="dc-media-stage">
+        <div id="dc-stage-placeholder" class="dc-stage-placeholder">
+          <div class="dc-stage-icon">📺</div>
+          <h3>Palco de Transmissão de Tela &amp; Watch Together</h3>
+          <p>Clique em <strong>🖥️ Transmitir Tela</strong> para compartilhar monitor/janela em tempo real ou em <strong>▶️ YouTube</strong> para assistir vídeos sincronizados com o grupo.</p>
+          <div class="row" style="justify-content:center;gap:8px;margin-top:8px;">
+            <span class="dc-soon-pill" style="border-color:rgba(34,197,94,0.5);color:#86efac;">🖥️ Transmissão de Tela • Ativa</span>
+            <span class="dc-soon-pill" style="border-color:rgba(34,197,94,0.5);color:#86efac;">▶️ YouTube Watch Together • Ativo</span>
+          </div>
+          <div id="dc-screen-rejoin-bar" class="ss-rejoin-bar hidden">
+            <span id="dc-screen-rejoin-text">🔴 Transmissão AO VIVO disponível</span>
+            <button id="dc-screen-rejoin-btn" type="button" class="btn-red btn-xs">👁️ Assistir</button>
+          </div>
+        </div>
+
+        <!-- PALCO DE VÍDEO AO VIVO (TRANSMISSÃO DE TELA) -->
+        <div id="dc-screen-stage" class="dc-screen-stage hidden">
+          <div class="dc-screen-topbar">
+            <div class="row" style="gap:8px;min-width:0;">
+              <span class="live-badge live-badge-lg">● AO VIVO</span>
+              <strong id="dc-screen-owner" class="dc-screen-owner">Transmissão</strong>
+              <span id="dc-screen-quality" class="ss-quality-pill">720p · 30fps</span>
+            </div>
+            <div class="row" style="gap:6px;flex-wrap:nowrap;">
+              <div id="dc-screen-vol-wrap" class="row ss-vol-wrap" style="gap:4px;flex-wrap:nowrap;">
+                <button id="dc-screen-mute" type="button" class="btn-sec btn-xs" title="Silenciar áudio da transmissão">🔊</button>
+                <input id="dc-screen-volume" type="range" min="0" max="100" value="80" class="ss-vol-slider" title="Volume da transmissão (independente da voz e da trilha)" />
+                <span id="dc-screen-vol-label" class="audio-time">80%</span>
+              </div>
+              <button id="dc-screen-fullscreen" type="button" class="btn-sec btn-xs" title="Tela Cheia">⛶ Tela Cheia</button>
+              <button id="dc-screen-hide" type="button" class="btn-red btn-xs" title="Recolher ou parar de assistir para poupar banda">👁️ Parar de assistir</button>
+            </div>
+          </div>
+          <div class="dc-screen-video-wrap">
+            <video id="dc-screen-video" autoplay playsinline></video>
+          </div>
+        </div>
+
+        <!-- PALCO WATCH TOGETHER YOUTUBE SINCRONIZADO -->
+        <div id="dc-watch-stage" class="dc-watch-stage hidden">
+          <div class="wt-topbar">
+            <div class="row" style="gap:6px;min-width:0;flex:1;">
+              <span class="wt-badge">▶️ WATCH TOGETHER</span>
+              <strong id="wt-video-title" class="dc-screen-owner">Cole um link do YouTube para assistir junto</strong>
+            </div>
+            <div class="row" style="gap:6px;">
+              <label id="wt-allow-all-wrap" class="chk hidden" style="font-size:0.74rem;" title="Quando marcado, qualquer membro no canal pode controlar play, pause e fila">
+                <input id="wt-allow-all" type="checkbox" /> Todos podem controlar
+              </label>
+              <button id="wt-btn-sync" type="button" class="btn-sec btn-xs" title="Sincronizar tempo do vídeo com o canal">🔄 Sincronizar agora</button>
+              <button id="wt-btn-close" type="button" class="btn-red btn-xs" title="Fechar palco do YouTube">✖ Fechar</button>
+            </div>
+          </div>
+
+          <div class="wt-url-bar">
+            <input id="wt-url-input" type="text" placeholder="Cole um link do YouTube (watch, youtu.be, shorts, embed)..." />
+            <button id="wt-btn-play-url" type="button" class="btn-green btn-xs">▶ Reproduzir</button>
+            <button id="wt-btn-add-queue" type="button" class="btn-sec btn-xs">＋ Fila</button>
+          </div>
+          <div id="wt-input-error" class="ln-error hidden" style="margin:0 10px;"></div>
+          <div id="wt-perm-hint" class="meta-line hidden" style="padding:2px 10px;"></div>
+
+          <div id="wt-embed-error" class="wt-embed-error hidden" role="alert">
+            <span id="wt-embed-error-text"></span>
+            <button id="wt-btn-open-browser" type="button" class="btn-amber btn-xs">🌐 Abrir no navegador</button>
+          </div>
+
+          <div class="wt-body-grid">
+            <div class="wt-player-col">
+              <div class="wt-player-box">
+                <div id="wt-yt-player-host"></div>
+              </div>
+              <div class="wt-controls-bar">
+                <div class="row" style="gap:4px;">
+                  <button id="wt-btn-prev" type="button" class="btn-sec btn-xs" disabled title="Vídeo anterior da fila">⏮</button>
+                  <button id="wt-btn-playpause" type="button" class="btn-amber btn-xs" disabled>▶️ Play</button>
+                  <button id="wt-btn-next" type="button" class="btn-sec btn-xs" disabled title="Próximo vídeo da fila">⏭</button>
+                </div>
+                <input id="wt-seek" type="range" min="0" max="100" value="0" step="1" class="wt-seek-slider" disabled />
+                <span id="wt-time" class="audio-time">00:00 / 00:00</span>
+                <div class="row" style="gap:4px;flex-wrap:nowrap;">
+                  <button id="wt-btn-mute" type="button" class="btn-sec btn-xs" title="Mutar vídeo só para você">🔊</button>
+                  <input id="wt-volume" type="range" min="0" max="100" value="70" class="ss-vol-slider" title="Seu volume individual do vídeo (0%–100%)" />
+                  <span id="wt-vol-label" class="audio-time">70%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="wt-queue-col">
+              <div class="wt-queue-header">
+                <strong>📋 Fila</strong>
+                <span id="wt-queue-count" class="pill" style="background:var(--accent);">0</span>
+              </div>
+              <div id="wt-queue-list" class="wt-queue-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dc-stage-members-wrap">
+        <div class="dc-stage-members-title">🎙️ Participantes no Canal de Voz Atual</div>
+        <div id="dc-voice-stage-grid" class="dc-voice-stage-grid"></div>
+      </div>
+    </section>
+
+    <!-- Painel Direito: Chat de Texto Isolado por Canal -->
+    <aside class="dc-chat-col">
+      <div class="dc-chat-header">
+        <strong id="dc-chat-channel-title"># geral</strong>
+        <span class="meta-line">Chat P2P do canal</span>
+      </div>
+      <div id="dc-chat-feed" class="dc-chat-feed"></div>
+      <div class="dc-chat-composer">
+        <input id="dc-chat-input" type="text" placeholder="Enviar mensagem no canal (ou /r 1d20)..." />
+        <button id="dc-chat-send" type="button" class="btn-green">Enviar</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- TELA INICIAL FULLSCREEN (LAUNCHER v2.0) -->
+  <div id="launcher-overlay" class="launcher-overlay" role="dialog" aria-modal="true" aria-label="Tela Inicial — Mesa RPG P2P">
+    <div class="launcher-container">
+      <header class="launcher-header">
+        <div class="launcher-brand">
+          <span class="launcher-logo">🐉</span>
+          <div>
+            <h1>Mesa RPG P2P <span class="version-pill">v2.2</span></h1>
+            <p class="launcher-sub">Mesa Virtual D&amp;D 5e/2024 e Grupos de Voz estilo Discord • 100% P2P</p>
+          </div>
+        </div>
+
+        <div class="launcher-profile-card">
+          <div id="ln-profile-avatar" class="avatar ln-profile-avatar">A</div>
+          <div class="ln-profile-meta">
+            <div class="row" style="gap:6px;">
+              <strong id="ln-profile-name">Aventureiro</strong>
+              <span id="ln-profile-pin-badge" class="ln-pin-badge hidden" title="Perfil protegido por PIN local PBKDF2">🔒 PIN</span>
+            </div>
+            <span id="ln-profile-user" class="meta-line">@aventureiro</span>
+          </div>
+          <button id="ln-btn-edit-profile" type="button" class="btn-sec btn-xs">✏️ Editar / Trocar Perfil</button>
+        </div>
+      </header>
+
+      <div class="launcher-cards">
+        <!-- Card 1: Mestre -->
+        <article class="launcher-card launcher-card-gm">
+          <div class="ln-card-badge">👑 Anfitrião (Host)</div>
+          <h2>Mestre (Criar Sala RPG)</h2>
+          <p>Abra o tabuleiro VTT completo, Escudo do Mestre, Iniciativa, Mapas, Névoa de Guerra, Dados 3D e canal de voz P2P.</p>
+          <div class="ln-card-spacer"></div>
+          <button id="ln-btn-rpg-gm" type="button" class="btn-amber ln-card-cta">👑 Abrir como Mestre</button>
+        </article>
+
+        <!-- Card 2: Jogador -->
+        <article class="launcher-card launcher-card-player">
+          <div class="ln-card-badge">🛡️ Aventureiro</div>
+          <h2>Jogador (Entrar em Sala RPG)</h2>
+          <p>Cole o ID ou link de convite enviado pelo seu Mestre para entrar na mesa com sua Ficha D&amp;D 2024 e voz P2P.</p>
+          <div class="ln-inline-form">
+            <input id="ln-rpg-code" type="text" placeholder="Cole o ID ou link da sala do Mestre..." />
+            <button id="ln-btn-rpg-join" type="button" class="btn-green ln-card-cta">🛡️ Entrar na Sala</button>
+            <div id="ln-rpg-join-error" class="ln-error hidden"></div>
+          </div>
+        </article>
+
+        <!-- Card 3: Modo Discord -->
+        <article class="launcher-card launcher-card-discord">
+          <div class="ln-card-badge">🎧 Voz, Canais &amp; Grupos</div>
+          <h2>Modo Discord (Grupos, Voz &amp; Tela)</h2>
+          <p>Crie grupos com código amigável (ex.: <code>RPG-7K2M</code>), canais de texto e voz isolados e trilha sincronizada.</p>
+
+          <div class="ln-groups-box">
+            <div class="row between" style="margin-bottom:6px;">
+              <strong style="font-size:0.78rem;color:var(--gold);">Meus Grupos</strong>
+              <button id="ln-btn-group-create" type="button" class="btn-green btn-xs">➕ Criar Grupo</button>
+            </div>
+            <div id="ln-groups-list" class="ln-groups-list"></div>
+          </div>
+
+          <div class="ln-join-group-row">
+            <input id="ln-discord-code" type="text" placeholder="Código (ex.: RPG-7K2M)" />
+            <input id="ln-discord-pass" type="password" placeholder="Senha (se houver)" />
+            <button id="ln-btn-group-join" type="button" class="btn-sec btn-xs">🔗 Entrar</button>
+          </div>
+
+          <button id="ln-btn-discord-open" type="button" class="btn-amber ln-card-cta" style="margin-top:8px;">🎧 Abrir Modo Discord</button>
+        </article>
+      </div>
+
+      <footer class="launcher-footer">
+        <span class="meta-line">🔒 Seu perfil e seus grupos são salvos criptografados localmente neste dispositivo (P2P sem servidor externo).</span>
+        <label class="chk"><input id="ln-skip-next" type="checkbox" /> Pular esta tela na próxima vez</label>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL DE EDITAR / TROCAR PERFIL LOCAL -->
+  <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="prof-modal-title">
+    <div class="modal-content action-modal-content" style="width:min(460px,94vw);gap:12px;">
+      <div class="row between wizard-header">
+        <strong id="prof-modal-title">👤 Editar / Trocar Perfil Local</strong>
+        <button id="prof-modal-close" type="button" class="btn-sec btn-xs">✖</button>
+      </div>
+
+      <div class="prof-avatar-row">
+        <div id="prof-avatar-preview" class="avatar prof-avatar-big">A</div>
+        <div class="prof-avatar-btns">
+          <button id="prof-btn-avatar-upload" type="button" class="btn-sec btn-xs">🖼️ Subir Avatar</button>
+          <input id="prof-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <button id="prof-btn-avatar-dicebear" type="button" class="btn-sec btn-xs">🎲 Gerar (DiceBear)</button>
+          <button id="prof-btn-avatar-clear" type="button" class="btn-sec btn-xs" disabled>↩️ Iniciais</button>
+        </div>
+      </div>
+
+      <div class="action-form">
+        <label>Nome de exibição
+          <input id="prof-display-name" type="text" maxlength="36" placeholder="Ex.: Aragorn, Gandalf..." />
+        </label>
+        <label>@usuário
+          <input id="prof-username" type="text" maxlength="24" placeholder="Ex.: aragorn" />
+        </label>
+        <label>PIN ou senha local opcional (protegido com PBKDF2-SHA256)
+          <input id="prof-pin" type="password" placeholder="Deixe vazio para manter ou não usar PIN" />
+        </label>
+        <label id="prof-remove-pin-wrap" class="chk hidden">
+          <input id="prof-remove-pin" type="checkbox" /> Remover PIN atual deste perfil
+        </label>
+        <div id="prof-error" class="ln-error hidden"></div>
+        <span class="meta-line">🔒 Perfil e grupos ficam salvos localmente neste dispositivo com criptografia local (P2P sem servidor externo).</span>
+      </div>
+
+      <div class="row between wizard-footer">
+        <button id="prof-btn-cancel" type="button" class="btn-sec">Cancelar</button>
+        <button id="prof-btn-save" type="button" class="btn-green">💾 Salvar Perfil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE DESBLOQUEIO DE PIN DO PERFIL -->
+  <div id="profile-unlock-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Desbloquear Perfil Local">
+    <div class="modal-content action-modal-content" style="width:min(380px,92vw);gap:12px;text-align:center;">
+      <div id="unlock-avatar" class="avatar prof-avatar-big" style="margin:0 auto;">A</div>
+      <strong id="unlock-name">Aventureiro</strong>
+      <span class="meta-line">Digite seu PIN/senha local para desbloquear este perfil.</span>
+      <input id="unlock-pin-input" type="password" placeholder="PIN ou senha local..." />
+      <div id="unlock-pin-error" class="ln-error hidden"></div>
+      <div class="row between">
+        <button id="unlock-btn-new" type="button" class="btn-sec btn-xs">Criar novo perfil</button>
+        <button id="unlock-btn-confirm" type="button" class="btn-green">🔓 Desbloquear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CRIAR / ENTRAR EM GRUPO (MODO DISCORD) -->
+  <div id="group-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Criar ou Entrar em Grupo">
+    <div class="modal-content action-modal-content" style="width:min(440px,94vw);gap:12px;">
+      <div class="row between wizard-header">
+        <strong>🎧 Grupos P2P</strong>
+        <button id="grp-modal-close" type="button" class="btn-sec btn-xs">✖</button>
+      </div>
+      <div class="row" style="gap:8px;">
+        <button id="grp-tab-create" type="button" class="btn-amber flex1">➕ Criar Grupo</button>
+        <button id="grp-tab-join" type="button" class="btn-sec flex1">🔗 Entrar em Grupo</button>
+      </div>
+
+      <div id="grp-pane-create" class="action-form">
+        <label>Nome do Grupo
+          <input id="grp-create-name" type="text" maxlength="40" placeholder="Ex.: Taverna dos Amigos" />
+        </label>
+        <label>Ícone / Emoji
+          <input id="grp-create-icon" type="text" maxlength="4" value="🐉" placeholder="🐉" />
+        </label>
+        <label>Senha do Grupo (opcional — validada por hash PBKDF2 + nonce)
+          <input id="grp-create-pass" type="password" placeholder="Deixe vazio para grupo aberto" />
+        </label>
+        <span class="meta-line">Um código amigável (ex.: <code>RPG-7K2M</code>) e canais padrão serão criados automaticamente.</span>
+        <button id="grp-btn-confirm-create" type="button" class="btn-green">✅ Criar e Abrir Grupo</button>
+      </div>
+
+      <div id="grp-pane-join" class="action-form hidden">
+        <label>Código de Convite do Grupo
+          <input id="grp-join-code" type="text" placeholder="Ex.: RPG-7K2M ou link de convite" />
+        </label>
+        <label>Senha do Grupo (se protegido)
+          <input id="grp-join-pass" type="password" placeholder="Opcional" />
+        </label>
+        <button id="grp-btn-confirm-join" type="button" class="btn-green">🔗 Entrar no Grupo</button>
+      </div>
+
+      <div id="grp-modal-error" class="ln-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE SENHA AO ENTRAR EM GRUPO PROTEGIDO -->
+  <div id="group-password-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gp-auth-title">
+    <div class="modal-content action-modal-content" style="width:min(380px,92vw);gap:12px;">
+      <strong id="gp-auth-title">🔒 Senha do Grupo</strong>
+      <span class="meta-line">A senha é validada com prova criptográfica (PBKDF2 + nonce) e nunca trafega em texto puro.</span>
+      <input id="gp-auth-input" type="password" placeholder="Digite a senha do grupo..." />
+      <div id="gp-auth-error" class="ln-error hidden"></div>
+      <div class="row between">
+        <button id="gp-auth-cancel" type="button" class="btn-sec">Cancelar</button>
+        <button id="gp-auth-confirm" type="button" class="btn-green">🔓 Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CRIAR NOVO CANAL (TEXTO OU VOZ — APENAS DONO) -->
+  <div id="channel-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ch-modal-title">
+    <div class="modal-content action-modal-content" style="width:min(360px,92vw);gap:12px;">
+      <div class="row between wizard-header">
+        <strong id="ch-modal-title"># Novo Canal</strong>
+        <button id="ch-modal-close" type="button" class="btn-sec btn-xs">✖</button>
+      </div>
+      <input id="ch-modal-name" type="text" maxlength="28" placeholder="Nome do canal..." />
+      <div class="row" style="justify-content:flex-end;">
+        <button id="ch-modal-confirm" type="button" class="btn-green">➕ Criar Canal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISUALIZADOR FLUTUANTE DE TRANSMISSÃO DE TELA NO MODO RPG (OPCIONAL) -->
+  <div id="rpg-screen-viewer" class="rpg-screen-viewer hidden" role="region" aria-label="Transmissão de Tela no Modo RPG">
+    <div class="dc-screen-topbar">
+      <div class="row" style="gap:6px;min-width:0;">
+        <span class="live-badge">● AO VIVO</span>
+        <strong id="rpg-screen-owner" class="dc-screen-owner">Transmissão</strong>
+        <span id="rpg-screen-quality" class="ss-quality-pill">720p · 30fps</span>
+      </div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap;">
+        <div id="rpg-screen-vol-wrap" class="row ss-vol-wrap" style="gap:4px;flex-wrap:nowrap;">
+          <button id="rpg-screen-mute" type="button" class="btn-sec btn-xs" title="Silenciar áudio da transmissão">🔊</button>
+          <input id="rpg-screen-volume" type="range" min="0" max="100" value="80" class="ss-vol-slider" />
+          <span id="rpg-screen-vol-label" class="audio-time">80%</span>
+        </div>
+        <button id="rpg-screen-fullscreen" type="button" class="btn-sec btn-xs" title="Tela Cheia">⛶</button>
+        <button id="rpg-screen-hide" type="button" class="btn-red btn-xs" title="Recolher / Parar de assistir">✖</button>
+      </div>
+    </div>
+    <div class="dc-screen-video-wrap rpg-screen-video-wrap">
+      <video id="rpg-screen-video" autoplay playsinline></video>
+    </div>
+  </div>
+
+  <!-- VISUALIZADOR FLUTUANTE WATCH TOGETHER YOUTUBE NO MODO RPG -->
+  <div id="rpg-watch-viewer" class="rpg-watch-viewer hidden" role="region" aria-label="Watch Together YouTube no Modo RPG">
+    <div id="rpg-watch-slot" class="rpg-watch-slot"></div>
+  </div>
+
+  <!-- MODAL "TRANSMITIR TELA" (ESCOLHA DE MONITOR/JANELA + PRESETS DE QUALIDADE) -->
+  <div id="screenshare-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ss-modal-title">
+    <div class="modal-content ss-modal-content">
+      <div class="row between wizard-header">
+        <strong id="ss-modal-title">🖥️ Transmitir Tela</strong>
+        <div class="row" style="gap:6px;">
+          <button id="ss-btn-refresh" type="button" class="btn-sec btn-xs">🔄 Atualizar lista</button>
+          <button id="ss-modal-close" type="button" class="btn-sec btn-xs">✖</button>
+        </div>
+      </div>
+
+      <div id="ss-web-note" class="meta-line hidden">💡 Fora do app desktop, o navegador abrirá o seletor nativo de telas e janelas ao iniciar.</div>
+
+      <div class="ss-sources-scroll">
+        <div class="ss-section-label">🖥️ Telas (Monitores)</div>
+        <div id="ss-screens-grid" class="ss-sources-grid"></div>
+
+        <div class="ss-section-label" style="margin-top:10px;">🪟 Janelas Abertas</div>
+        <div id="ss-windows-grid" class="ss-sources-grid"></div>
+      </div>
+
+      <div class="ss-settings-box">
+        <div class="ss-section-label">⚙️ Qualidade e Taxa de Quadros</div>
+        <div class="ss-quality-row">
+          <button type="button" class="btn-amber ss-quality-btn ativo" data-ss-quality="720p30">
+            <strong>720p · 30fps</strong>
+            <small>Leve / Recomendado</small>
+          </button>
+          <button type="button" class="btn-sec ss-quality-btn" data-ss-quality="720p60">
+            <strong>720p · 60fps</strong>
+            <small>Fluido para jogos</small>
+          </button>
+          <button type="button" class="btn-sec ss-quality-btn" data-ss-quality="1080p60">
+            <strong>1080p · 60fps</strong>
+            <small>Alta qualidade</small>
+          </button>
+        </div>
+
+        <label class="chk" style="margin-top:4px;">
+          <input id="ss-chk-audio" type="checkbox" /> Incluir áudio do sistema/janela (com fallback automático para vídeo se indisponível)
+        </label>
+
+        <div id="ss-mesh-warning" class="ss-mesh-warning hidden" role="alert"></div>
+        <div id="ss-modal-error" class="ln-error hidden"></div>
+      </div>
+
+      <div class="row between wizard-footer">
+        <button id="ss-btn-cancel" type="button" class="btn-sec">Cancelar</button>
+        <button id="ss-btn-start" type="button" class="btn-green">🖥️ Iniciar Transmissão</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOOLTIP FLUTUANTE DE CONDIÇÕES ATIVAS (CANVAS E INICIATIVA) -->
+  <div id="vtt-condition-tooltip" class="vtt-condition-tooltip hidden" role="tooltip"></div>
+
+  <!-- DADOS DO SISTEMA -->
+  <script src="data/races.js"></script>
+  <script src="data/classes.js"></script>
+  <script src="data/spells.js"></script>
+  <script src="data/class-features.js"></script>
+  <script src="data/gm-tables.js"></script>
+  <script src="data/preset-maps.js"></script>
+  <script src="data/conditions.js"></script>
+  <script src="data/npc-generator.js"></script>
+
+  <!-- MÓDULOS DA APLICAÇÃO -->
+  <script src="js/state.js"></script>
+  <script src="js/security.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/groups.js"></script>
+  <script src="js/screenshare.js"></script>
+  <script src="js/watch-youtube.js"></script>
+  <script src="js/launcher.js"></script>
+  <script src="js/permissions.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/voice-settings.js"></script>
+  <script src="js/dice3d.js"></script>
+  <script src="js/initiative.js"></script>
+  <script src="js/combat-bar.js"></script>
+  <script src="js/conditions.js"></script>
+  <script src="js/vtt.js"></script>
+  <script src="js/character-wizard.js"></script>
+  <script src="js/levelup.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/sheet.js"></script>
+  <script src="js/npc-generator.js"></script>
+  <script src="js/monsters.js"></script>
+  <script src="js/compendium.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

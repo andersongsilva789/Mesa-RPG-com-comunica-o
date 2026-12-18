@@ -1,0 +1,47 @@
+{
+  "name": "mesa-rpg-online-p2p",
+  "version": "1.0.0",
+  "description": "Mesa de RPG Online P2P — VTT, Ficha D&D 2024, Compêndio, Bestiário Open5e, Voz WebRTC e Trilha Sonora sincronizada",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^45.8.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "br.com.mesarpg.p2p",
+    "productName": "Mesa RPG Online P2P",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "mesa-rpg-online/**/*",
+      "mesa-rpg-online/assets/dice-box/**/*",
+      "!mesa-rpg-online/README.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "electron/icon.ico",
+      "artifactName": "Mesa-RPG-Online-P2P-${version}-Portatil.exe"
+    },
+    "portable": {
+      "artifactName": "Mesa-RPG-Online-P2P-${version}-Portatil.exe"
+    }
+  },
+  "dependencies": {
+    "@3d-dice/dice-box": "^1.1.4"
+  }
+}

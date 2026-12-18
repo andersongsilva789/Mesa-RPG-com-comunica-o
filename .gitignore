@@ -1,0 +1,33 @@
+# Dependências e builds
+node_modules/
+dist/
+public/
+*.zip
+
+# Variáveis de ambiente e segredos locais
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Backups pessoais da campanha e arquivos de backup
+backup-campanha-*.json
+ficha-*.json
+*.bak
+
+# Arquivos temporários do sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Configurações locais de agente
+.gemini/

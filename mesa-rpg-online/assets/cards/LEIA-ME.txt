@@ -1,0 +1,15 @@
+Cole nesta pasta os 11 arquivos de imagem dos seus Cartões de Magia mantendo exatamente estes nomes:
+
+- Cartao de Magia Barbaro.jpg
+- Cartao de Magia Bardo.jpg
+- Cartao de Magia Bruxo.jpg
+- Cartao de Magia Clerigo.jpg
+- Cartao de Magia Druida.jpg
+- Cartao de Magia Feiticeiro.jpg
+- Cartao de Magia Guerreiro.jpg
+- Cartao de Magia Ladino.jpg
+- Cartao de Magia Mago.jpg
+- Cartao de Magia Paladino.jpg
+- Cartao de Magia Ranger.jpg
+
+Assim que os arquivos estiverem aqui, a aba "Compêndio -> Magias & Cartões" exibirá automaticamente a arte da classe correspondente no fundo de cada cartão.
