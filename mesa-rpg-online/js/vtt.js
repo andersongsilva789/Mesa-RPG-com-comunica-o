@@ -1318,6 +1318,49 @@ window.RPG.vtt = (function () {
 
   function init() {
     window.addEventListener('resize', redimensionar);
+    canvas.style.touchAction = 'none';
+
+    // Encaminha toque (1 dedo) para os mesmos eventos de interação do Canvas (mover, arrastar tokens, régua, áreas e toque longo para Ping)
+    let touchAtivoId = null;
+    const despacharMouseDeToque = (target, mouseType, touch) => {
+      if (!touch) return;
+      target.dispatchEvent(new MouseEvent(mouseType, {
+        bubbles: true,
+        cancelable: true,
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        button: 0,
+        buttons: mouseType === 'mouseup' ? 0 : 1
+      }));
+    };
+    canvas.addEventListener('touchstart', (e) => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      if (e.touches.length > 1) {
+        cancelarLongPressPing();
+        return;
+      }
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      touchAtivoId = t.identifier;
+      despacharMouseDeToque(canvas, 'mousedown', t);
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+      if (touchAtivoId === null) return;
+      const t = Array.from(e.touches).find((x) => x.identifier === touchAtivoId);
+      if (!t) return;
+      e.preventDefault();
+      despacharMouseDeToque(window, 'mousemove', t);
+    }, { passive: false });
+    const finalizarToque = (e) => {
+      if (touchAtivoId === null) return;
+      const t = Array.from(e.changedTouches || []).find((x) => x.identifier === touchAtivoId);
+      if (!t) return;
+      e.preventDefault();
+      touchAtivoId = null;
+      despacharMouseDeToque(window, 'mouseup', t);
+    };
+    canvas.addEventListener('touchend', finalizarToque, { passive: false });
+    canvas.addEventListener('touchcancel', finalizarToque, { passive: false });
 
     canvas.addEventListener('mousedown', (e) => {
       if (RPG.conditions) RPG.conditions.esconderTooltip();

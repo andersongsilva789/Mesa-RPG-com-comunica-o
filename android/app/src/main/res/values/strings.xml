@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mesa RPG P2P</string>
+    <string name="title_activity_main">Mesa RPG P2P</string>
+    <string name="package_name">com.mesarpg.p2p</string>
+    <string name="custom_url_scheme">com.mesarpg.p2p</string>
+</resources>

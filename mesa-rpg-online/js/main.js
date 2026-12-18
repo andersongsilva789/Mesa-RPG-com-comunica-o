@@ -95,4 +95,40 @@
   if (RPG.screenshare) RPG.screenshare.init();
   if (RPG.watchYt) RPG.watchYt.init();
   if (RPG.launcher) RPG.launcher.init();
+
+  // 6. Navegação Mobile Inferior (Modo RPG e Modo Discord em <= 768px)
+  const mobRpgBtns = document.querySelectorAll('#mobile-rpg-nav [data-mob-rpg]');
+  mobRpgBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const alvo = btn.dataset.mobRpg;
+      mobRpgBtns.forEach((b) => b.classList.toggle('ativo', b === btn));
+      if (alvo === 'sidebar') {
+        document.body.classList.add('mob-rpg-sidebar');
+        return;
+      }
+      document.body.classList.remove('mob-rpg-sidebar');
+      const tabDesktop = document.querySelector(`.tab-btn[data-tab="${alvo}"]`);
+      if (tabDesktop) tabDesktop.click();
+    });
+  });
+
+  // Sincroniza botão ativo mobile caso o usuário troque de aba pelo topo
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.body.classList.remove('mob-rpg-sidebar');
+      mobRpgBtns.forEach((mb) => mb.classList.toggle('ativo', mb.dataset.mobRpg === btn.dataset.tab));
+    });
+  });
+
+  const mobDcBtns = document.querySelectorAll('#mobile-discord-nav [data-mob-dc]');
+  function definirAbaMobileDiscord(view) {
+    const v = view === 'stage' || view === 'chat' ? view : 'channels';
+    document.body.classList.remove('mob-dc-channels', 'mob-dc-stage', 'mob-dc-chat');
+    document.body.classList.add('mob-dc-' + v);
+    mobDcBtns.forEach((b) => b.classList.toggle('ativo', b.dataset.mobDc === v));
+  }
+  definirAbaMobileDiscord('channels');
+  mobDcBtns.forEach((btn) => {
+    btn.addEventListener('click', () => definirAbaMobileDiscord(btn.dataset.mobDc));
+  });
 })();

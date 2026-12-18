@@ -1,0 +1,11 @@
+{
+  "appId": "com.mesarpg.p2p",
+  "appName": "Mesa RPG P2P",
+  "webDir": "mesa-rpg-online",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

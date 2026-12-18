@@ -184,7 +184,7 @@ window.RPG.security = (function () {
   async function electronSafeStorageDisponivel() {
     if (safeStorageAvailableCache !== null) return safeStorageAvailableCache;
     try {
-      if (window.mesaDesktop && typeof window.mesaDesktop.isSafeStorageAvailable === 'function') {
+      if (typeof window.mesaDesktop?.isSafeStorageAvailable === 'function') {
         safeStorageAvailableCache = !!(await window.mesaDesktop.isSafeStorageAvailable());
         return safeStorageAvailableCache;
       }
@@ -198,7 +198,7 @@ window.RPG.security = (function () {
 
     // 1) Preferência no Electron: safeStorage (Windows DPAPI)
     if (await electronSafeStorageDisponivel()) {
-      const cipher = await window.mesaDesktop.safeEncrypt(json);
+      const cipher = await window.mesaDesktop?.safeEncrypt?.(json);
       if (cipher) {
         return { v: 1, mode: 'electron-safeStorage', data: cipher };
       }
@@ -231,7 +231,7 @@ window.RPG.security = (function () {
 
     if (envelope.mode === 'electron-safeStorage' && envelope.data) {
       if (await electronSafeStorageDisponivel()) {
-        const plain = await window.mesaDesktop.safeDecrypt(envelope.data);
+        const plain = await window.mesaDesktop?.safeDecrypt?.(envelope.data);
         if (plain !== null && plain !== undefined) {
           return JSON.parse(plain);
         }

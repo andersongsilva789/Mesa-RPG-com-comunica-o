@@ -89,14 +89,39 @@ window.RPG.voiceSettings = (function () {
     return false;
   }
 
+  function ehTelaTouchOuMobile() {
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const narrow = window.innerWidth <= 768;
+    const touchCap = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    return coarse || narrow || touchCap;
+  }
+
   function atualizarIndicadorStatusVoz() {
     const box = document.getElementById('voice-ptt-status');
     const txt = document.getElementById('voice-ptt-status-text');
-    if (!box || !txt) return;
+    const mobBtn = document.getElementById('mobile-ptt-btn');
 
     const naVoz = !!(RPG.net && RPG.net.estaNaVoz && RPG.net.estaNaVoz());
     const mutado = !!(RPG.net && RPG.net.estaMutadoVoz && RPG.net.estaMutadoVoz());
     const modoPtt = prefs.mode === 'ptt';
+
+    // Botão grande "Segurar para Falar" para telas touch / mobile quando PTT está ativo
+    if (mobBtn) {
+      const mostrarTouchPtt = modoPtt && naVoz && ehTelaTouchOuMobile();
+      mobBtn.classList.toggle('hidden', !mostrarTouchPtt);
+      mobBtn.disabled = !!mutado;
+      mobBtn.classList.toggle('falando-ativo', mostrarTouchPtt && pttPressionado && !mutado);
+      mobBtn.classList.toggle('mutado-ativo', mostrarTouchPtt && mutado);
+      if (mutado) {
+        mobBtn.textContent = '🔇 Microfone Mutado';
+      } else if (pttPressionado) {
+        mobBtn.textContent = '🎙️ Falando... (solte para parar)';
+      } else {
+        mobBtn.textContent = '🎙️ Segurar para Falar';
+      }
+    }
+
+    if (!box || !txt) return;
 
     if (!modoPtt) {
       box.classList.add('hidden');
@@ -420,6 +445,26 @@ window.RPG.voiceSettings = (function () {
 
     const btnPtt = document.getElementById('vs-mode-ptt');
     if (btnPtt) btnPtt.onclick = () => definirModo('ptt');
+
+    // Botão touch grande "Segurar para Falar" (pointerdown / pointerup / pointercancel / window.blur)
+    const mobPttBtn = document.getElementById('mobile-ptt-btn');
+    if (mobPttBtn) {
+      mobPttBtn.addEventListener('pointerdown', (e) => {
+        if (prefs.mode !== 'ptt') return;
+        e.preventDefault();
+        try { if (mobPttBtn.setPointerCapture) mobPttBtn.setPointerCapture(e.pointerId); } catch (err) {}
+        definirPttAtivo(true);
+      });
+      const soltarTouch = (e) => {
+        if (e && e.cancelable) e.preventDefault();
+        soltarPtt();
+      };
+      mobPttBtn.addEventListener('pointerup', soltarTouch);
+      mobPttBtn.addEventListener('pointercancel', soltarTouch);
+      mobPttBtn.addEventListener('lostpointercapture', soltarTouch);
+      mobPttBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    window.addEventListener('resize', atualizarIndicadorStatusVoz);
 
     const bindBtn = document.getElementById('vs-ptt-bind-btn');
     if (bindBtn) {

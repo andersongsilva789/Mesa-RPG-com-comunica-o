@@ -2935,3 +2935,278 @@ body.mode-discord > .layout {
   .wt-body-grid { grid-template-columns: 1fr; }
   .wt-queue-col { max-height: 120px; }
 }
+
+/* ===== v2.3: COMPATIBILIDADE ANDROID / MOBILE RESPONSIVO (<= 768px) ===== */
+#tabuleiro {
+  touch-action: none;
+}
+
+.ss-unavailable-mobile {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Safe-area (barra de status e gestos do Android / iOS) */
+.top-tabs {
+  padding-top: max(6px, env(safe-area-inset-top));
+}
+.launcher-overlay {
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+.mobile-ptt-btn {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  z-index: 105;
+  min-height: 52px;
+  min-width: min(300px, 86vw);
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 2px solid var(--gold);
+  background: rgba(24, 25, 29, 0.96);
+  color: #fef3c7;
+  font-size: 0.96rem;
+  font-weight: 800;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+.mobile-ptt-btn.hidden { display: none !important; }
+.mobile-ptt-btn.falando-ativo {
+  background: #16a34a;
+  border-color: #86efac;
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.55);
+}
+.mobile-ptt-btn.mutado-ativo {
+  background: rgba(153, 27, 27, 0.92);
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+@media (max-width: 768px) {
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Launcher mobile: 3 cards empilhados com toque confortável */
+  .launcher-overlay {
+    align-items: flex-start;
+    padding: calc(16px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .launcher-brand h1 {
+    font-size: 1.25rem;
+  }
+  .launcher-profile-card {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .launcher-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .launcher-card input,
+  .launcher-card button,
+  .ln-join-group-row input,
+  .ln-join-group-row button {
+    min-height: 42px;
+    font-size: 0.92rem;
+  }
+  .ln-join-group-row {
+    grid-template-columns: 1fr;
+  }
+
+  /* Barra de navegação inferior fixa (botões >= 44px) */
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 95;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: #141519;
+    border-top: 1px solid var(--border);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  body.mode-discord .mobile-rpg-nav { display: none; }
+  body:not(.mode-discord) .mobile-discord-nav { display: none; }
+
+  .mob-nav-btn {
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--muted);
+    padding: 4px 2px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .mob-nav-btn small {
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .mob-nav-btn.ativo {
+    background: rgba(88, 101, 242, 0.22);
+    border-color: rgba(88, 101, 242, 0.55);
+    color: #ffffff;
+  }
+
+  /* Modo RPG mobile: barra inferior substitui abas desktop e alterna sidebar Voz/Chat */
+  .layout {
+    display: block;
+    height: calc(100vh - 58px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 58px - env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  .top-tabs .tab-btn {
+    display: none;
+  }
+  .top-tabs {
+    padding: max(6px, env(safe-area-inset-top)) 8px 6px;
+    gap: 6px;
+  }
+  .top-tabs .brand {
+    font-size: 0.88rem;
+  }
+  .main-area {
+    width: 100%;
+    height: 100%;
+  }
+  .sidebar {
+    display: none;
+    width: 100%;
+    height: 100%;
+    border-left: none;
+    overflow-y: auto;
+  }
+  body.mob-rpg-sidebar .main-area {
+    display: none;
+  }
+  body.mob-rpg-sidebar .sidebar {
+    display: flex;
+  }
+
+  /* Toolbar VTT com rolagem horizontal suave e botões tocáveis >= 40px */
+  #tab-vtt .toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  #tab-vtt .toolbar button {
+    min-height: 40px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 6px 10px;
+  }
+  #btn-zoom-in, #btn-zoom-out, #btn-zoom-reset {
+    min-width: 42px;
+    min-height: 40px;
+  }
+  .dica-canvas {
+    display: none;
+  }
+  #painel-token {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    max-width: none;
+    flex-wrap: wrap;
+    max-height: 45vh;
+    overflow-y: auto;
+  }
+
+  /* Visualizadores flutuantes RPG ocupam a largura mobile confortavelmente */
+  .rpg-screen-viewer,
+  .rpg-watch-viewer {
+    left: 8px;
+    right: 8px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 55vh;
+  }
+
+  /* Modo Discord mobile: 1 área por vez controlada pela barra inferior (Grupos/Canais • Palco • Chat) */
+  .discord-shell {
+    display: flex;
+    height: calc(100vh - 58px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 58px - env(safe-area-inset-bottom));
+    padding-top: env(safe-area-inset-top);
+    width: 100vw;
+  }
+  .dc-rail, .dc-sidebar, .dc-stage, .dc-chat-col {
+    display: none;
+  }
+  body.mob-dc-channels .dc-rail {
+    display: flex;
+    width: 60px;
+    flex-shrink: 0;
+  }
+  body.mob-dc-channels .dc-sidebar {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  body.mob-dc-stage .dc-stage {
+    display: flex;
+    flex: 1;
+    width: 100%;
+  }
+  body.mob-dc-chat .dc-chat-col {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    border-left: none;
+    border-top: none;
+  }
+  .dc-channel-btn,
+  .dc-chat-composer input,
+  .dc-chat-composer button,
+  .dc-footer-actions button {
+    min-height: 40px;
+  }
+  .dc-stage-topbar {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+  .dc-stage-hero {
+    padding: 8px;
+    min-height: 210px;
+  }
+  .wt-player-box {
+    aspect-ratio: 16 / 9;
+    min-height: 185px;
+    flex: 0 0 auto;
+  }
+  .wt-url-bar {
+    flex-wrap: wrap;
+  }
+  .wt-url-bar input {
+    min-height: 40px;
+    flex: 1 1 100%;
+  }
+  .wt-url-bar button {
+    min-height: 40px;
+    flex: 1;
+  }
+}

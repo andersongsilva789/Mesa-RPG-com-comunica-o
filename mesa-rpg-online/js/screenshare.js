@@ -74,7 +74,15 @@ window.RPG.screenshare = (function () {
   }
 
   function estaNoElectronComCapturer() {
-    return !!(window.mesaDesktop && typeof window.mesaDesktop.getScreenSources === 'function');
+    return typeof window.mesaDesktop?.getScreenSources === 'function';
+  }
+
+  function podeTransmitirNesteDispositivo() {
+    if (estaNoElectronComCapturer()) return true;
+    const plat = typeof window.Capacitor?.getPlatform === 'function' ? window.Capacitor.getPlatform() : '';
+    if (plat === 'android' || plat === 'ios') return false;
+    if (/android|iphone|ipad|ipod/i.test(navigator.userAgent || '')) return false;
+    return typeof navigator.mediaDevices?.getDisplayMedia === 'function';
   }
 
   function contarEspectadoresNoCanal() {
@@ -107,6 +115,10 @@ window.RPG.screenshare = (function () {
 
   function atualizarBotoesTransmissao() {
     const ativo = !!localStream;
+    const suportaEnvio = podeTransmitirNesteDispositivo();
+    const avisoMobile = document.getElementById('ss-mobile-viewer-hint');
+    if (avisoMobile) avisoMobile.classList.toggle('hidden', suportaEnvio);
+
     const botoes = [
       document.getElementById('dc-btn-screenshare'),
       document.getElementById('dc-stage-btn-screenshare'),
@@ -114,6 +126,25 @@ window.RPG.screenshare = (function () {
     ];
     botoes.forEach((btn) => {
       if (!btn) return;
+      if (!suportaEnvio && !ativo) {
+        btn.disabled = true;
+        btn.classList.add('ss-unavailable-mobile');
+        btn.title = 'Transmissão disponível no PC; você pode assistir normalmente';
+        if (btn.id === 'dc-stage-btn-screenshare') {
+          btn.textContent = '🖥️ Só no PC (Assistir OK)';
+          btn.className = 'btn-sec btn-xs ss-unavailable-mobile';
+        } else if (btn.id === 'btn-rpg-screenshare') {
+          btn.textContent = '🖥️ PC';
+          btn.className = 'btn-sec btn-xs ss-unavailable-mobile';
+        } else {
+          btn.textContent = '🖥️';
+          btn.className = 'btn-sec btn-xs ss-unavailable-mobile';
+        }
+        return;
+      }
+
+      btn.disabled = false;
+      btn.classList.remove('ss-unavailable-mobile');
       if (btn.id === 'dc-btn-screenshare') {
         btn.textContent = ativo ? '⏹️' : '🖥️';
         btn.title = ativo ? 'Parar Transmissão de Tela' : 'Transmitir Tela';
@@ -194,7 +225,7 @@ window.RPG.screenshare = (function () {
       return [];
     }
     try {
-      const lista = await window.mesaDesktop.getScreenSources();
+      const lista = await window.mesaDesktop?.getScreenSources?.();
       sourcesCache = Array.isArray(lista) ? lista : [];
     } catch (e) {
       sourcesCache = [];
@@ -218,6 +249,11 @@ window.RPG.screenshare = (function () {
     // Se já estiver transmitindo, clicar no botão encerra imediatamente
     if (localStream) {
       pararTransmissao(true);
+      return;
+    }
+
+    if (!podeTransmitirNesteDispositivo()) {
+      notificarMensagemDiscreta('📱 Transmissão disponível no PC; você pode assistir normalmente.');
       return;
     }
 
@@ -246,8 +282,11 @@ window.RPG.screenshare = (function () {
     let audioFallbackAviso = false;
 
     const tentarGetDisplayMedia = async (comAudio) => {
-      if (estaNoElectronComCapturer() && typeof window.mesaDesktop.prepareScreenSource === 'function') {
+      if (estaNoElectronComCapturer() && typeof window.mesaDesktop?.prepareScreenSource === 'function') {
         await window.mesaDesktop.prepareScreenSource({ sourceId, includeAudio: comAudio });
+      }
+      if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
+        throw new Error('Captura de tela indisponível neste dispositivo.');
       }
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: {
@@ -645,6 +684,7 @@ window.RPG.screenshare = (function () {
       }
     }
 
+    atualizarBotoesTransmissao();
     atualizarControlesVolumeViewer();
     if (RPG.watchYt && RPG.watchYt.sincronizarPalcoCompartilhado) {
       RPG.watchYt.sincronizarPalcoCompartilhado();
@@ -783,6 +823,7 @@ window.RPG.screenshare = (function () {
     renderPalcoVideo,
     atualizarAvisoMesh,
     estaTransmitindo: () => !!localStream,
+    podeTransmitirNesteDispositivo,
     getLocalMeta: () => localMeta ? Object.assign({}, localMeta) : null,
     getActiveViewer: () => activeViewer ? Object.assign({}, activeViewer) : null,
     getPrefs: () => Object.assign({}, prefs),

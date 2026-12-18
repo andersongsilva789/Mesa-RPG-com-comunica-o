@@ -4,6 +4,14 @@ dist/
 public/
 *.zip
 
+# Android / Gradle / Assinaturas
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.jks
+*.keystore
+
 # Variáveis de ambiente e segredos locais
 .env
 .env.*

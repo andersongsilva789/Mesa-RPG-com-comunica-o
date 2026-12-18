@@ -65,6 +65,20 @@ dist\Mesa-RPG-Online-P2P-1.0.0-Portatil.exe
 
 ---
 
+## Como baixar e instalar no Android (APK via GitHub Actions)
+
+Este repositório possui um workflow automático em `.github/workflows/build-android-apk.yml` que compila o aplicativo Android via **Capacitor** na nuvem a cada `push` na branch `main` (ou execução manual).
+
+1. Abra a aba **Actions** do repositório no GitHub.
+2. Clique na execução mais recente do workflow **"Build Android APK (Capacitor)"** (ou clique em **Run workflow** para disparar manualmente).
+3. Na seção **Artifacts**, baixe o pacote **`Mesa-RPG-P2P-Android-debug`**.
+4. Extraia o arquivo `app-debug.apk`, transfira para o celular Android e instale (permitindo instalação de fontes desconhecidas se solicitado).
+5. Ao abrir o app e entrar no Canal de Voz P2P, conceda a permissão de **Microfone** (`RECORD_AUDIO`).
+
+> **Nota para celulares Android:** O layout adapta automaticamente para tela estreita (com barras de navegação inferiores no Modo RPG e no Modo Discord, botão grande **"🎙️ Segurar para Falar"** no Push-to-Talk e gestos de toque no Tabuleiro VTT). A transmissão de tela fica disponível para quem está no PC, mas jogadores no Android podem **assistir** às transmissões normalmente.
+
+---
+
 ## Como rodar no Navegador (sem instalar Node.js)
 
 ### Opção A — Servidor local com Python (recomendado para microfone e Dados 3D)
