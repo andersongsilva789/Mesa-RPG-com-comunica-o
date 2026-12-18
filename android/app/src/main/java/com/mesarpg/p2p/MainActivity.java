@@ -79,8 +79,7 @@ public class MainActivity extends BridgeActivity {
             boolean asksVideo = resources != null && Arrays.asList(resources).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
 
             if (asksAudio && !asksVideo) {
-                boolean trusted = isAppOrigin(request.getOrigin()) || (bridge != null && bridge.isTrustedOrigin(request.getOrigin()));
-                if (!trusted) {
+                if (!isAppOrigin(request.getOrigin())) {
                     request.deny();
                     return;
                 }

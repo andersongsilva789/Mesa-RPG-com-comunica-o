@@ -37,5 +37,8 @@ desktop.ini
 *.swo
 *~
 
-# Configurações locais de agente
+# Configurações e arquivos locais de agente (Gemini / Antigravity)
 .gemini/
+GEMINI.md
+agent_docs/
+setup.sh
